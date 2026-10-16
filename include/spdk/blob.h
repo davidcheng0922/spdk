@@ -337,8 +337,28 @@ struct spdk_bs_opts {
 	 * Context to pass with esnap_bs_dev_create.
 	 */
 	void *esnap_ctx;
+
+	/**
+	 * Queue depth for batched dirty recovery.
+	 *
+	 * Phase 1 scans the contiguous metadata region in chunks. Phase 2 replays
+	 * discovered metadata chains. The actual QD may be lower when there are
+	 * fewer chunks or chains to process. Extent-page reads issued while
+	 * rebuilding the masks are not limited by this value.
+	 *
+	 * Failed scan reads are retried one page at a time. Read errors and
+	 * validation failures detected during batched replay stop the load before
+	 * any recovery masks are written, except that, as in serial recovery, a
+	 * metadata chain ending at an invalid or already claimed page is replayed
+	 * only up to that page and its blob ID is not marked as used. Blob loading
+	 * performs further validation.
+	 *
+	 * A value of 0 or 1 uses the serial recovery path.
+	 * Default: 0.
+	 */
+	uint32_t recovery_qd;
 } __attribute__((packed));
-SPDK_STATIC_ASSERT(sizeof(struct spdk_bs_opts) == 88, "Incorrect size");
+SPDK_STATIC_ASSERT(sizeof(struct spdk_bs_opts) == 92, "Incorrect size");
 
 /**
  * Initialize a spdk_bs_opts structure to the default blobstore option values.
